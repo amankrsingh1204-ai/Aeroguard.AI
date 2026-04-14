@@ -1,0 +1,103 @@
+# ----------------------------
+# AeroGuardian: Global ignores
+# Repo root: D:/AeroGuardian
+# ----------------------------
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.hypothesis/
+.ipynb_checkpoints/
+
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python packaging/build
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+build/
+dist/
+
+# Test and coverage outputs
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Logs
+*.log
+logs/
+
+# Local databases / runtime files
+*.db
+*.sqlite
+*.sqlite3
+
+# ML artifacts (trained models)
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.h5
+*.pt
+*.pth
+mlruns/
+wandb/
+
+# Data artifacts (raw uploads/exports/temp)
+aeroguard-ai/data/uploads/
+aeroguard-ai/data/exports/
+aeroguard-ai/data/tmp/
+aeroguard-ai/data/temp/
+
+# Project-level generated model directories
+aeroguard-ai/models/
+
+# Frontend / Node / Vite
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+.yarn-cache/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Frontend build outputs
+aeroguard-ai/frontend/dist/
+aeroguard-ai/frontend/build/
+
+# Editor settings
+.idea/
+*.iml
+*.suo
+*.user
+*.userossc
+*.sln.docstates
+
+# Keep shared VS Code settings only
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Optional: accidental root npm lock if frontend lock is used instead
+/package-lock.json
