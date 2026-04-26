@@ -85,8 +85,22 @@ class DatabaseService:
             "engine_id": engine_id,
             "engine_name": engine_name,
             "dataset_path": None,
+            "dataset_paths": [],
+            "dataset_count": 0,
             "created_at": created_at,
         }
+
+    def _list_dataset_paths(self, conn: sqlite3.Connection, engine_id: str) -> List[str]:
+        rows = conn.execute(
+            """
+            SELECT dataset_path
+            FROM datasets
+            WHERE engine_id = ? AND validation_status = 'valid'
+            ORDER BY id ASC
+            """,
+            (engine_id,),
+        ).fetchall()
+        return [row[0] for row in rows]
 
     def get_engine(self, engine_id: str) -> Optional[Dict[str, object]]:
         with self._connect() as conn:
@@ -94,19 +108,35 @@ class DatabaseService:
                 "SELECT engine_id, engine_name, dataset_path, created_at FROM engines WHERE engine_id = ?",
                 (engine_id,),
             ).fetchone()
+            dataset_paths = self._list_dataset_paths(conn, engine_id) if row is not None else []
         if row is None:
             return None
         return {
             "engine_id": row[0],
             "engine_name": row[1],
             "dataset_path": row[2],
+            "dataset_paths": dataset_paths,
+            "dataset_count": len(dataset_paths),
             "created_at": row[3],
         }
 
     def list_engines(self) -> List[Dict[str, object]]:
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT engine_id, engine_name, dataset_path, created_at FROM engines ORDER BY created_at DESC"
+                """
+                SELECT
+                    e.engine_id,
+                    e.engine_name,
+                    e.dataset_path,
+                    e.created_at,
+                    (
+                        SELECT COUNT(*)
+                        FROM datasets d
+                        WHERE d.engine_id = e.engine_id AND d.validation_status = 'valid'
+                    ) AS dataset_count
+                FROM engines e
+                ORDER BY e.created_at DESC
+                """
             ).fetchall()
         return [
             {
@@ -114,6 +144,58 @@ class DatabaseService:
                 "engine_name": row[1],
                 "dataset_path": row[2],
                 "created_at": row[3],
+                "dataset_count": int(row[4] or 0),
+            }
+            for row in rows
+        ]
+
+    def delete_engine(self, engine_id: str) -> Dict[str, int]:
+        with self._connect() as conn:
+            dataset_count = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM datasets WHERE engine_id = ?",
+                    (engine_id,),
+                ).fetchone()[0]
+            )
+            prediction_count = int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM predictions WHERE engine_id = ?",
+                    (engine_id,),
+                ).fetchone()[0]
+            )
+
+            conn.execute("DELETE FROM datasets WHERE engine_id = ?", (engine_id,))
+            conn.execute("DELETE FROM predictions WHERE engine_id = ?", (engine_id,))
+            deleted_engines = conn.execute(
+                "DELETE FROM engines WHERE engine_id = ?",
+                (engine_id,),
+            ).rowcount
+            conn.commit()
+
+        return {
+            "deleted_engines": int(deleted_engines or 0),
+            "deleted_datasets": dataset_count,
+            "deleted_predictions": prediction_count,
+        }
+
+    def list_engine_datasets(self, engine_id: str) -> List[Dict[str, object]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, dataset_path, uploaded_at, validation_status
+                FROM datasets
+                WHERE engine_id = ?
+                ORDER BY id ASC
+                """,
+                (engine_id,),
+            ).fetchall()
+
+        return [
+            {
+                "id": row[0],
+                "dataset_path": row[1],
+                "uploaded_at": row[2],
+                "validation_status": row[3],
             }
             for row in rows
         ]

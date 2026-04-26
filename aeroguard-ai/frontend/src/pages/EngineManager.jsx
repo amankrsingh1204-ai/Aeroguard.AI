@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createEngine, listEngines } from "../services/api";
+import { createEngine, deleteEngine, listEngines } from "../services/api";
 import { getSelectedEngine, setSelectedEngine } from "../services/engineState";
 
 export default function EngineManager() {
@@ -37,6 +37,25 @@ export default function EngineManager() {
     setMessage(`Selected engine ${id}`);
   };
 
+  const onDelete = async (id) => {
+    const confirmed = window.confirm(
+      `Delete engine ${id}? This removes linked datasets, predictions, and trained models for this engine.`
+    );
+    if (!confirmed) return;
+
+    try {
+      await deleteEngine(id);
+      if (selected === id) {
+        setSelected("");
+        setSelectedEngine("");
+      }
+      setMessage(`Engine ${id} deleted.`);
+      await refresh();
+    } catch (error) {
+      setMessage(error?.response?.data?.detail || "Failed to delete engine");
+    }
+  };
+
   return (
     <section>
       <h2>Engine Manager</h2>
@@ -54,9 +73,9 @@ export default function EngineManager() {
               <tr>
                 <th>Engine ID</th>
                 <th>Name</th>
-                <th>Dataset</th>
+                <th>Datasets</th>
                 <th>Created</th>
-                <th>Action</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -64,12 +83,17 @@ export default function EngineManager() {
                 <tr key={engine.engine_id}>
                   <td>{engine.engine_id}</td>
                   <td>{engine.engine_name}</td>
-                  <td>{engine.dataset_path || "-"}</td>
+                  <td>{engine.dataset_count || 0}</td>
                   <td>{new Date(engine.created_at).toLocaleString()}</td>
                   <td>
-                    <button type="button" onClick={() => onSelect(engine.engine_id)}>
-                      {selected === engine.engine_id ? "Selected" : "Select"}
-                    </button>
+                    <div className="inline-form">
+                      <button type="button" onClick={() => onSelect(engine.engine_id)}>
+                        {selected === engine.engine_id ? "Selected" : "Select"}
+                      </button>
+                      <button type="button" onClick={() => onDelete(engine.engine_id)}>
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

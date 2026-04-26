@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.cluster import KMeans
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import accuracy_score, r2_score, silhouette_score
 from sklearn.model_selection import train_test_split
@@ -90,17 +91,17 @@ def _build_labels_from_dataframe(df: pd.DataFrame) -> Dict[str, np.ndarray]:
         + 0.0400 * (df["epr"].to_numpy() - 1.75)
         + 0.00180 * (df["htBleed"].to_numpy() - 400)
         + 0.00120 * (df["NRf"].to_numpy() - 101)
-        + 0.35 * latent_degradation
+        + 0.12 * latent_degradation
     )
-    risk += rng.normal(0, 0.35, len(df))
+    risk += rng.normal(0, 0.10, len(df))
 
-    q1, q2 = np.quantile(risk, [0.45, 0.80])
+    q1, q2 = np.quantile(risk, [0.50, 0.82])
     y_class = np.where(risk < q1, 0, np.where(risk < q2, 1, 2))
 
     risk_min = float(risk.min())
     risk_max = float(risk.max())
     risk_norm = (risk - risk_min) / (risk_max - risk_min + 1e-8)
-    rul = 190 - (risk_norm * 155) - (latent_degradation * 6) + rng.normal(0, 14, len(df))
+    rul = 190 - (risk_norm * 155) - (latent_degradation * 5) + rng.normal(0, 6, len(df))
     rul = np.clip(rul, 10, 220)
     return {"y_class": y_class, "rul": rul}
 
@@ -166,7 +167,7 @@ def _train_from_arrays(
     model_dir.mkdir(parents=True, exist_ok=True)
 
     X_selected, selected_features, info_gain_scores = select_features_information_gain(
-        X, y_class, FEATURES, top_k=4
+        X, y_class, FEATURES, top_k=8
     )
 
     scaler = StandardScaler()
@@ -177,28 +178,44 @@ def _train_from_arrays(
         X_scaled, y_class, test_size=0.25, random_state=RANDOM_STATE, stratify=y_class
     )
 
-    dt = DecisionTreeClassifier(max_depth=6, random_state=RANDOM_STATE)
-    knn = KNeighborsClassifier(n_neighbors=7)
+    knn_neighbors = max(5, min(15, int(np.sqrt(len(X_train))) | 1))
+    dt = RandomForestClassifier(
+        n_estimators=120,
+        max_depth=12,
+        min_samples_leaf=2,
+        class_weight="balanced_subsample",
+        random_state=RANDOM_STATE,
+        n_jobs=-1,
+    )
+    knn = KNeighborsClassifier(n_neighbors=knn_neighbors, weights="distance")
     nb = GaussianNB()
 
     # Keep an uncalibrated tree for transparent feature importances.
-    explainer_tree = DecisionTreeClassifier(max_depth=6, random_state=RANDOM_STATE)
+    explainer_tree = DecisionTreeClassifier(max_depth=8, random_state=RANDOM_STATE)
     explainer_tree.fit(X_train, y_train)
 
     # Calibrate classifier probabilities to reduce extreme 0/1 confidence outputs.
     class_counts = np.bincount(y_train)
     min_class_count = int(class_counts[class_counts > 0].min()) if np.any(class_counts > 0) else 0
     cv_folds = 3 if min_class_count >= 3 else (2 if min_class_count >= 2 else 0)
-    calibrated = cv_folds >= 2
+    # Calibration adds significant overhead on large training sets.
+    calibrated = cv_folds >= 2 and len(X_train) <= 4000
 
     if calibrated:
         dt = CalibratedClassifierCV(
-            estimator=DecisionTreeClassifier(max_depth=6, random_state=RANDOM_STATE),
+            estimator=RandomForestClassifier(
+                n_estimators=120,
+                max_depth=12,
+                min_samples_leaf=2,
+                class_weight="balanced_subsample",
+                random_state=RANDOM_STATE,
+                n_jobs=-1,
+            ),
             method="sigmoid",
             cv=cv_folds,
         )
         knn = CalibratedClassifierCV(
-            estimator=KNeighborsClassifier(n_neighbors=7),
+            estimator=KNeighborsClassifier(n_neighbors=knn_neighbors, weights="distance"),
             method="sigmoid",
             cv=cv_folds,
         )
@@ -219,7 +236,7 @@ def _train_from_arrays(
     lr = LinearRegression()
     lr.fit(Xr_train, yr_train)
 
-    km = KMeans(n_clusters=3, random_state=RANDOM_STATE, n_init=10)
+    km = KMeans(n_clusters=3, random_state=RANDOM_STATE, n_init=5)
     km.fit(X_scaled)
     report(70, "Evaluating model performance")
 
@@ -310,7 +327,7 @@ def train_and_save_models(base_dir: Path) -> Dict[str, object]:
 def train_and_save_models_for_engine(
     base_dir: Path,
     engine_id: str,
-    dataset_path: str,
+    dataset_paths: List[str] | str,
     progress_cb: Optional[Callable[[int, str], None]] = None,
 ) -> Dict[str, object]:
     def report(progress: int, message: str) -> None:
@@ -318,38 +335,65 @@ def train_and_save_models_for_engine(
             progress_cb(progress, message)
 
     report(5, "Loading dataset")
-    df = pd.read_csv(dataset_path)
-    missing = [name for name in FEATURES if name not in df.columns]
-    if missing:
-        raise ValueError(f"Dataset missing required columns: {', '.join(missing)}")
+    if isinstance(dataset_paths, str):
+        dataset_path_list = [dataset_paths]
+    else:
+        dataset_path_list = [path for path in dataset_paths if path]
 
-    report(12, "Validating numeric sensor columns")
-    sensor_frame = df[FEATURES].copy()
-    sensor_frame = sensor_frame.apply(pd.to_numeric, errors="coerce")
-    sensor_frame = sensor_frame.dropna(axis=0)
+    if not dataset_path_list:
+        raise ValueError("No dataset paths provided for training")
 
-    if sensor_frame.empty:
-        # Fallback for malformed CSV where values are packed as whitespace tokens in first column.
-        report(18, "Recovering packed CMAPSS row format")
-        sensor_frame = _recover_sensor_frame_from_packed_rows(df)
+    frames: List[pd.DataFrame] = []
+    for idx, dataset_path in enumerate(dataset_path_list, start=1):
+        report(min(20, 5 + idx), f"Loading dataset {idx}/{len(dataset_path_list)}")
+        df = pd.read_csv(dataset_path)
+        missing = [name for name in FEATURES if name not in df.columns]
+        if missing:
+            dataset_name = Path(dataset_path).name
+            raise ValueError(
+                f"Dataset '{dataset_name}' missing required columns: {', '.join(missing)}"
+            )
 
-    if sensor_frame.empty:
+        sensor_frame = df[FEATURES].copy()
+        sensor_frame = sensor_frame.apply(pd.to_numeric, errors="coerce")
+        sensor_frame = sensor_frame.dropna(axis=0)
+
+        if sensor_frame.empty:
+            # Fallback for malformed CSV where values are packed as whitespace tokens in first column.
+            report(22, f"Recovering packed CMAPSS rows from dataset {idx}")
+            sensor_frame = _recover_sensor_frame_from_packed_rows(df)
+
+        if sensor_frame.empty:
+            dataset_name = Path(dataset_path).name
+            raise ValueError(
+                f"Dataset '{dataset_name}' has no valid numeric rows after cleanup"
+            )
+
+        frames.append(sensor_frame)
+
+    report(25, "Merging datasets for unified training")
+    sensor_frame = pd.concat(frames, ignore_index=True).drop_duplicates(ignore_index=True)
+
+    if len(sensor_frame) < 120:
         raise ValueError(
-            "Dataset has no valid rows after numeric conversion and NaN filtering. "
-            "If this is CMAPSS data, ensure rows are consistently comma-separated."
+            "Merged dataset is too small after cleaning (minimum 120 rows required)"
         )
 
     labels = _build_labels_from_dataframe(sensor_frame)
     X = sensor_frame.to_numpy(dtype=float)
 
     model_dir = base_dir / "models" / engine_id
-    return _train_from_arrays(
+    metadata = _train_from_arrays(
         X,
         labels["y_class"],
         labels["rul"],
         model_dir,
         progress_cb=progress_cb,
     )
+    metadata["training_datasets"] = [str(Path(path)) for path in dataset_path_list]
+    metadata["training_rows"] = int(sensor_frame.shape[0])
+    (model_dir / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    return metadata
 
 
 if __name__ == "__main__":

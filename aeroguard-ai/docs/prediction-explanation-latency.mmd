@@ -1,0 +1,35 @@
+sequenceDiagram
+  autonumber
+  participant User as User
+  participant FE as Frontend (Prediction page)
+  participant API as FastAPI routes
+  participant MS as model_service
+  participant DB as SQLite (predictions)
+  participant M as Model Artifacts (joblib + scaler)
+
+  User->>FE: Upload CSV and click Predict
+  FE->>API: POST /api/predict/upload/{engine_id}
+
+  Note over API: Parse CSV, cap rows (max_rows), validate required features
+  API->>MS: predict(first valid row, persist=true, include_explanation=true)
+  MS->>M: Load cached models/scaler/metadata
+  M-->>MS: Ready inference objects
+  MS->>MS: Single-row inference + risk/rul/status + top features
+  MS->>DB: Persist latest explainable prediction row
+  DB-->>MS: Persist ack
+  MS-->>API: First prediction result
+
+  API->>MS: predict_batch(remaining valid rows)
+  MS->>MS: Vectorized batch inference
+  MS-->>API: Batch predictions
+  API-->>FE: Prediction payload (predicted_rows, skipped_rows, predictions[])
+
+  Note over FE,API: User opens Failure Explanation right after prediction
+  FE->>API: GET /api/explain/{engine_id}
+  API->>MS: explain_engine(engine_id)
+  MS->>DB: get_latest_prediction(engine_id)
+  DB-->>MS: Latest persisted row
+  MS-->>API: status + failure_probability + top_features + importance
+  API-->>FE: Explanation response
+
+  Note over FE,DB: End-to-end latency path = Upload + Parse/Validate + First explainable persist + Batch inference + Explain fetch

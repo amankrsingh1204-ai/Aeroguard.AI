@@ -1,0 +1,68 @@
+flowchart LR
+  U[User Browser]
+
+  subgraph FE[Frontend - React Vite]
+    P1[Dashboard]
+    P2[Engine Manager]
+    P3[Dataset Upload]
+    P4[Training Dashboard]
+    P5[Prediction]
+    P6[Failure Explanation]
+    P7[Reports PDF]
+    APIJS[API Service Layer]
+  end
+
+  subgraph BE[Backend - FastAPI]
+    MAIN[main.py]
+    ROUTES[routes.py]
+    MS[model_service.py]
+    DBS[db_service.py]
+  end
+
+  subgraph DATA[Data + Persistence]
+    SQLITE[(SQLite DB)]
+    UPLOADS[(data/uploads CSV)]
+    MODELS[(models/*.joblib)]
+    META[(models/metadata.json)]
+  end
+
+  subgraph ML[ML Pipeline]
+    TRAIN[train_models.py]
+    PRE[feature_selection.py]
+    INF[predict.py]
+    EXPL[explainer.py]
+    SCH[scheduler.py]
+  end
+
+  U --> FE
+  FE --> APIJS
+  APIJS --> ROUTES
+  MAIN --> ROUTES
+
+  ROUTES --> DBS
+  ROUTES --> MS
+  ROUTES --> UPLOADS
+
+  DBS --> SQLITE
+
+  MS --> MODELS
+  MS --> META
+  MS --> DBS
+  MS --> INF
+  MS --> EXPL
+  MS --> SCH
+
+  P3 -->|Upload CSV| ROUTES
+  P4 -->|Start Training / Poll Status| ROUTES
+  P5 -->|Predict Batch + Summary| ROUTES
+  P6 -->|Get Latest Explanation| ROUTES
+  P2 -->|Create Select Delete Engine| ROUTES
+  P7 -->|Fetch Report Data| ROUTES
+
+  ROUTES -->|Train Request| TRAIN
+  TRAIN --> PRE
+  TRAIN --> SQLITE
+  TRAIN --> MODELS
+  TRAIN --> META
+
+  P7 -->|Client-side PDF via jsPDF| U

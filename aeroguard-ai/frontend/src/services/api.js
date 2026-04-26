@@ -22,12 +22,22 @@ export const getEngine = async (engineId) => {
   return data;
 };
 
-export const uploadDataset = async (engineId, file) => {
+export const deleteEngine = async (engineId) => {
+  const { data } = await api.delete(`/api/engine/${engineId}`);
+  return data;
+};
+
+export const uploadDataset = async (engineId, files) => {
   const formData = new FormData();
   formData.append("engine_id", engineId);
-  formData.append("file", file);
+  const normalized = Array.isArray(files) ? files : [files];
+  normalized.filter(Boolean).forEach((file) => {
+    formData.append("files", file);
+  });
+
   const { data } = await api.post("/api/upload-dataset", formData, {
     headers: { "Content-Type": "multipart/form-data" },
+    timeout: 180000,
   });
   return data;
 };

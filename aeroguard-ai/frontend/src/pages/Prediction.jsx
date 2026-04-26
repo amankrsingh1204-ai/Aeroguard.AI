@@ -19,9 +19,9 @@ import { getSelectedEngine } from "../services/engineState";
 
 function getStatusColor(status = "warning") {
   const s = String(status).toLowerCase();
-  if (s === "healthy") return "text-emerald-300 bg-emerald-500/20 border-emerald-400/40";
-  if (s === "critical") return "text-rose-300 bg-rose-500/20 border-rose-400/40";
-  return "text-amber-300 bg-amber-500/20 border-amber-400/40";
+  if (s === "healthy") return "text-emerald-700 bg-emerald-100 border-emerald-300";
+  if (s === "critical") return "text-rose-700 bg-rose-100 border-rose-300";
+  return "text-amber-700 bg-amber-100 border-amber-300";
 }
 
 function getFeatureLabel(feature = "") {
@@ -53,7 +53,7 @@ function getStatusFromCounts(counts) {
 
 const STATUS_COLORS = {
   healthy: "#22c55e",
-  warning: "#facc15",
+  warning: "#c98700",
   critical: "#f43f5e",
 };
 
@@ -197,24 +197,24 @@ export default function Prediction() {
   }, [averageRisk, overallStatus, topRiskFactors]);
 
   return (
-    <section className="min-h-screen rounded-2xl bg-gradient-to-br from-slate-950 via-blue-950 to-violet-950 p-4 text-slate-100 md:p-6">
+    <section className="min-h-screen warm-page p-4 md:p-6">
       <div className="mx-auto max-w-7xl space-y-4">
-        <header className="rounded-xl border border-blue-400/20 bg-white/10 p-5 shadow-lg backdrop-blur-md">
-          <h2 className="text-4xl font-bold tracking-tight">📈 Engine Prediction</h2>
-          <p className="mt-1 text-lg text-slate-300">Selected engine: {engineId || "None"}</p>
+        <header className="warm-surface p-5">
+          <h2 className="text-4xl font-bold tracking-tight text-slate-800">📈 Engine Prediction</h2>
+          <p className="mt-1 text-lg text-slate-600">Selected engine: {engineId || "None"}</p>
         </header>
 
-        <form className="rounded-xl border border-cyan-400/20 bg-white/10 p-4 shadow-lg backdrop-blur-md" onSubmit={onSubmit}>
+        <form className="warm-surface p-4" onSubmit={onSubmit}>
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <input
-              className="w-full rounded-xl border border-slate-400/30 bg-slate-900/60 p-2"
+              className="warm-input w-full rounded-xl p-2"
               type="file"
               accept=".csv"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
               required
             />
             <button
-              className="rounded-xl bg-cyan-500 px-4 py-2 text-lg font-semibold text-slate-950 transition hover:scale-105 hover:bg-cyan-400 disabled:opacity-70"
+              className="warm-btn-primary rounded-xl px-4 py-2 text-lg font-semibold transition hover:scale-105 disabled:opacity-70"
               type="submit"
               disabled={loading}
             >
@@ -223,14 +223,14 @@ export default function Prediction() {
           </div>
         </form>
 
-        <div className="rounded-xl border border-blue-400/20 bg-white/10 p-4 shadow-lg backdrop-blur-md">
-          <div className="h-3 overflow-hidden rounded-full bg-slate-700/60">
+        <div className="warm-surface p-4">
+          <div className="h-3 overflow-hidden rounded-full bg-slate-300/70">
             <div
-              className="h-3 rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-700"
+              className="h-3 rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 transition-all duration-700"
               style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
             />
           </div>
-          <p className="mt-2 text-lg text-slate-200">Prediction Progress: {progress}% - {progress === 100 ? "Prediction Completed" : progressText}</p>
+          <p className="mt-2 text-lg text-slate-700">Prediction Progress: {progress}% - {progress === 100 ? "Prediction Completed" : progressText}</p>
         </div>
 
       {result && !result.error && (
@@ -251,7 +251,7 @@ export default function Prediction() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <p className="text-lg text-slate-300">
+              <p className="text-lg text-slate-600">
                 Healthy: {statusCounts.healthy || 0}, Warning: {statusCounts.warning || 0}, Critical: {statusCounts.critical || 0}
               </p>
             </article>
@@ -263,8 +263,8 @@ export default function Prediction() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={rulDistribution}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
-                      <XAxis dataKey="range" tick={{ fill: "#dbeafe", fontSize: 12 }} />
-                      <YAxis tick={{ fill: "#dbeafe", fontSize: 12 }} />
+                      <XAxis dataKey="range" tick={{ fill: "#5a687b", fontSize: 12 }} />
+                      <YAxis tick={{ fill: "#5a687b", fontSize: 12 }} />
                       <Tooltip />
                       <Legend />
                       <Bar dataKey="count" name="Engines" fill="#22d3ee" radius={[6, 6, 0, 0]} animationDuration={900} />
@@ -279,8 +279,8 @@ export default function Prediction() {
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={riskTrendData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" />
-                      <XAxis dataKey="idx" tick={{ fill: "#dbeafe", fontSize: 12 }} />
-                      <YAxis tick={{ fill: "#dbeafe", fontSize: 12 }} unit="%" />
+                      <XAxis dataKey="idx" tick={{ fill: "#5a687b", fontSize: 12 }} />
+                      <YAxis tick={{ fill: "#5a687b", fontSize: 12 }} unit="%" />
                       <Tooltip formatter={(value) => [`${Number(value).toFixed(2)}%`, "Failure Risk"]} />
                       <Legend />
                       <Line type="monotone" dataKey="risk" name="Failure Risk" stroke="#f43f5e" strokeWidth={3} dot={false} animationDuration={900} />
@@ -291,26 +291,26 @@ export default function Prediction() {
             </div>
 
             <div className="prediction-left-bottom">
-              <article className="bg-white/10 backdrop-blur-lg rounded-xl p-6 shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
+              <article className="warm-surface rounded-xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
                 <h3 className="text-xl font-semibold mb-4">🔍 Top Risk Factors</h3>
-                <ul className="mt-3 space-y-2 text-slate-200">
+                <ul className="mt-3 space-y-2 text-slate-700">
                   {topRiskFactors.length > 0 ? (
                     topRiskFactors.map((feature) => (
-                      <li key={feature} className="rounded-lg bg-slate-900/40 p-3 text-lg">
+                      <li key={feature} className="rounded-lg bg-slate-100 p-3 text-lg">
                         {getFeatureLabel(feature)}
                       </li>
                     ))
                   ) : (
-                    <li className="rounded-lg bg-slate-900/40 p-3 text-lg">No risk factors available.</li>
+                    <li className="rounded-lg bg-slate-100 p-3 text-lg">No risk factors available.</li>
                   )}
                 </ul>
               </article>
 
-              <article className="bg-white/10 backdrop-blur-lg rounded-xl p-6 shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
+              <article className="warm-surface rounded-xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
                 <h3 className="text-xl font-semibold mb-4">⚙ AI Summary</h3>
-                <p className="mt-3 rounded-lg bg-slate-900/40 p-4 text-lg text-slate-200">{aiSummary}</p>
+                <p className="mt-3 rounded-lg bg-slate-100 p-4 text-lg text-slate-700">{aiSummary}</p>
                 <h4 className="mt-4 text-xl font-semibold mb-4">🛠 Recommended Actions</h4>
-                <ul className="mt-2 list-disc space-y-2 pl-5 text-lg text-slate-200">
+                <ul className="mt-2 list-disc space-y-2 pl-5 text-lg text-slate-700">
                   <li>Monitor engine speed variations</li>
                   <li>Inspect compressor pressure system</li>
                   <li>Plan maintenance within next RUL window</li>
@@ -320,11 +320,11 @@ export default function Prediction() {
           </div>
 
           <div className="prediction-insights-column">
-            <article className="rounded-xl border border-rose-400/20 bg-white/10 p-5 shadow-lg backdrop-blur-md transition hover:scale-[1.02] hover:shadow-2xl">
+            <article className="warm-surface rounded-xl p-5 transition hover:scale-[1.02] hover:shadow-2xl">
               <h3 className="text-xl font-semibold mb-4">🚨 Overall Engine Health</h3>
-              <p className="mt-3 text-lg text-slate-300">Failure Risk</p>
-              <p className="text-4xl font-black text-rose-300">{(averageRisk * 100).toFixed(1)}%</p>
-              <div className="mt-3 h-2 rounded-full bg-slate-700/60">
+              <p className="mt-3 text-lg text-slate-600">Failure Risk</p>
+              <p className="text-4xl font-black text-rose-600">{(averageRisk * 100).toFixed(1)}%</p>
+              <div className="mt-3 h-2 rounded-full bg-slate-300/70">
                 <div
                   className="h-2 rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500"
                   style={{ width: `${Math.max(3, averageRisk * 100)}%` }}
@@ -333,28 +333,28 @@ export default function Prediction() {
               <p className={`mt-3 inline-flex rounded-full border px-3 py-1 text-lg font-semibold ${getStatusColor(overallStatus)}`}>
                 {overallStatus.toUpperCase()}
               </p>
-              <p className="mt-3 text-lg text-slate-300">Average RUL</p>
-              <p className="text-3xl font-bold text-cyan-300">{averageRul.toFixed(2)}</p>
+              <p className="mt-3 text-lg text-slate-600">Average RUL</p>
+              <p className="text-3xl font-bold text-teal-700">{averageRul.toFixed(2)}</p>
             </article>
 
-            <article className="rounded-xl border border-blue-400/20 bg-white/10 p-5 shadow-lg backdrop-blur-md transition hover:scale-[1.02] hover:shadow-2xl">
+            <article className="warm-surface rounded-xl p-5 transition hover:scale-[1.02] hover:shadow-2xl">
               <h3 className="text-xl font-semibold mb-4">📊 Batch Summary</h3>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-slate-900/40 p-3">
-                  <p className="text-sm text-slate-300">Total Processed</p>
-                  <p className="text-2xl font-bold text-cyan-300">{result.processed_rows}</p>
+                <div className="rounded-lg bg-slate-100 p-3">
+                  <p className="text-sm text-slate-600">Total Processed</p>
+                  <p className="text-2xl font-bold text-sky-700">{result.processed_rows}</p>
                 </div>
-                <div className="rounded-lg bg-slate-900/40 p-3">
-                  <p className="text-sm text-slate-300">Predictions Made</p>
-                  <p className="text-2xl font-bold text-emerald-300">{result.predicted_rows}</p>
+                <div className="rounded-lg bg-slate-100 p-3">
+                  <p className="text-sm text-slate-600">Predictions Made</p>
+                  <p className="text-2xl font-bold text-emerald-700">{result.predicted_rows}</p>
                 </div>
-                <div className="rounded-lg bg-slate-900/40 p-3">
-                  <p className="text-sm text-slate-300">Skipped Rows</p>
-                  <p className="text-2xl font-bold text-amber-300">{result.skipped_rows}</p>
+                <div className="rounded-lg bg-slate-100 p-3">
+                  <p className="text-sm text-slate-600">Skipped Rows</p>
+                  <p className="text-2xl font-bold text-amber-700">{result.skipped_rows}</p>
                 </div>
-                <div className="rounded-lg bg-slate-900/40 p-3">
-                  <p className="text-sm text-slate-300">Dataset Rows</p>
-                  <p className="text-2xl font-bold text-violet-300">{result.total_rows}</p>
+                <div className="rounded-lg bg-slate-100 p-3">
+                  <p className="text-sm text-slate-600">Dataset Rows</p>
+                  <p className="text-2xl font-bold text-violet-700">{result.total_rows}</p>
                 </div>
               </div>
             </article>
@@ -363,7 +363,7 @@ export default function Prediction() {
       )}
 
       {result?.error && (
-        <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 p-4 text-rose-200 shadow-lg backdrop-blur-md">
+        <div className="rounded-xl border border-rose-300 bg-rose-100 p-4 text-rose-700 shadow-lg">
           {result.error}
         </div>
       )}

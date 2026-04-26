@@ -25,8 +25,14 @@ export default function MaintenanceSchedule() {
   };
 
   const fetchAll = async () => {
-    const data = await getScheduleAll();
-    setItems(data.items || []);
+    try {
+      const data = await getScheduleAll();
+      setItems(data.items || []);
+      setError("");
+    } catch (error) {
+      setItems([]);
+      setError(error?.response?.data?.detail || "Unable to load schedule list");
+    }
   };
 
   return (

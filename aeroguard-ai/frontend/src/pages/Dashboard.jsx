@@ -4,6 +4,8 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   PolarAngleAxis,
@@ -17,10 +19,86 @@ import {
 } from "recharts";
 
 const metricCards = [
-  { title: "Models Active", value: "5", sub: "Classical ML Ensemble" },
-  { title: "Engine Datasets", value: "12", sub: "Across registered engines" },
-  { title: "Predictions Today", value: "248", sub: "Batch + on-demand" },
-  { title: "System Accuracy", value: "90.6%", sub: "Rolling validation score" },
+  {
+    title: "Models Active",
+    value: "5",
+    sub: "+1 this week",
+    sparkColor: "#f59fb9",
+    sparkData: [
+      { value: 42 },
+      { value: 58 },
+      { value: 51 },
+      { value: 67 },
+      { value: 54 },
+      { value: 63 },
+      { value: 55 },
+      { value: 62 },
+      { value: 59 },
+      { value: 64 },
+      { value: 57 },
+      { value: 60 },
+    ],
+  },
+  {
+    title: "Engine Datasets",
+    value: "12",
+    sub: "2 new uploads",
+    sparkColor: "#f28a42",
+    sparkData: [
+      { value: 38 },
+      { value: 44 },
+      { value: 41 },
+      { value: 47 },
+      { value: 40 },
+      { value: 45 },
+      { value: 43 },
+      { value: 49 },
+      { value: 42 },
+      { value: 46 },
+      { value: 44 },
+      { value: 48 },
+    ],
+  },
+  {
+    title: "Predictions Today",
+    value: "248",
+    sub: "+18.2% vs yesterday",
+    sparkColor: "#54b89a",
+    sparkData: [
+      { value: 36 },
+      { value: 52 },
+      { value: 40 },
+      { value: 46 },
+      { value: 44 },
+      { value: 56 },
+      { value: 49 },
+      { value: 60 },
+      { value: 42 },
+      { value: 47 },
+      { value: 58 },
+      { value: 54 },
+    ],
+  },
+  {
+    title: "System Accuracy",
+    value: "90.6%",
+    sub: "+2.1% improvement",
+    sparkColor: "#6f7c8f",
+    sparkData: [
+      { value: 45 },
+      { value: 53 },
+      { value: 48 },
+      { value: 51 },
+      { value: 47 },
+      { value: 58 },
+      { value: 54 },
+      { value: 61 },
+      { value: 50 },
+      { value: 56 },
+      { value: 60 },
+      { value: 57 },
+    ],
+  },
 ];
 
 const radarData = [
@@ -40,10 +118,10 @@ const recentPredictions = [
 ];
 
 const healthDistribution = [
-  { name: "Healthy", value: 64, color: "#34d399" },
-  { name: "Warning", value: 20, color: "#facc15" },
-  { name: "Attention", value: 10, color: "#f97316" },
-  { name: "Critical", value: 6, color: "#f43f5e" },
+  { name: "Healthy", value: 64, color: "#54b89a" },
+  { name: "Warning", value: 20, color: "#f28a42" },
+  { name: "Attention", value: 10, color: "#f59fb9" },
+  { name: "Critical", value: 6, color: "#6f7c8f" },
 ];
 
 const featureImportance = [
@@ -54,14 +132,53 @@ const featureImportance = [
 ];
 
 const quickActions = [
-  { title: "New Prediction", desc: "Run engine prediction" },
-  { title: "Upload Dataset", desc: "Add new engine data" },
-  { title: "Train Model", desc: "Retrain ML models" },
-  { title: "View Reports", desc: "Generate insights" },
+  { title: "New Prediction", desc: "Run engine prediction", icon: "brain" },
+  { title: "Upload Dataset", desc: "Add new engine data", icon: "cloud" },
+  { title: "Train Model", desc: "Retrain ML models", icon: "trend" },
+  { title: "View Reports", desc: "Generate insights", icon: "report" },
 ];
+
+function DashboardIcon({ name }) {
+  if (name === "brain") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9.1 4.6a3 3 0 0 1 2.9 2.2 3.1 3.1 0 0 1 4.8 2.2c1.6.2 2.8 1.5 2.8 3.2a3 3 0 0 1-1.6 2.7 3.1 3.1 0 0 1-3.2 3 3.2 3.2 0 0 1-2.8-1.2 3.4 3.4 0 0 1-2.9 1.3A3.2 3.2 0 0 1 6 14.9a3 3 0 0 1-1.7-2.7c0-1.6 1.2-3 2.9-3.2.1-2.1 1.5-3.4 1.9-3.4Z" />
+        <path d="M10 8.2v7M12 7.3v9M14 8.4v6.8M8 11.8h8" />
+      </svg>
+    );
+  }
+
+  if (name === "cloud") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 18h9.1a4 4 0 1 0-.4-8 5.2 5.2 0 0 0-10 1.5A3.4 3.4 0 0 0 7 18Z" />
+        <path d="M12 10.2v6.8M9.7 14.7 12 17l2.3-2.3" />
+      </svg>
+    );
+  }
+
+  if (name === "trend") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4.5 18.5h15" />
+        <path d="M6 15.3 9.2 12l2.6 2.3 5.4-5.8" />
+        <path d="M14.7 8.5h2.5V11" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 3.8h8.2l3 3v13.4H7z" />
+      <path d="M15.2 3.8v3H18" />
+      <path d="M9.3 11h6.8M9.3 14h6.8M9.3 17h4.8" />
+    </svg>
+  );
+}
 
 export default function Dashboard() {
   const [backgroundUrl, setBackgroundUrl] = useState("");
+  const [systemImageUrl, setSystemImageUrl] = useState("");
 
   useEffect(() => {
     const candidates = [
@@ -99,6 +216,41 @@ export default function Dashboard() {
     };
   }, []);
 
+  useEffect(() => {
+    const candidates = [
+      "/system-engine.png",
+      "/system-engine.jpg",
+      "/system-information-engine.png",
+      "/engine-system-info.png",
+      "/engine-art.png",
+    ];
+
+    let isMounted = true;
+
+    const probe = (url) =>
+      new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(url);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+
+    (async () => {
+      for (const url of candidates) {
+        const found = await probe(url);
+        if (found) {
+          if (isMounted) setSystemImageUrl(found);
+          return;
+        }
+      }
+      if (isMounted) setSystemImageUrl("");
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
     <section
       className="dashboard-page dashboard-with-bg"
@@ -113,10 +265,24 @@ export default function Dashboard() {
 
       <section className="metric-cards">
         {metricCards.map((card) => (
-          <article key={card.title} className="metric-glow glass-card">
+          <article key={card.title} className="metric-glow glass-card" style={{ "--metric-color": card.sparkColor }}>
             <h3>{card.title}</h3>
             <strong>{card.value}</strong>
             <span>{card.sub}</span>
+            <div className="metric-sparkline" aria-hidden="true">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={card.sparkData} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke={card.sparkColor}
+                    strokeWidth={2.2}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </article>
         ))}
       </section>
@@ -127,14 +293,14 @@ export default function Dashboard() {
           <div style={{ width: "100%", height: 250 }}>
             <ResponsiveContainer>
               <RadarChart data={radarData} outerRadius="78%">
-                <PolarGrid stroke="rgba(148,163,184,0.28)" />
-                <PolarAngleAxis dataKey="model" tick={{ fill: "#cfe0ff", fontSize: 11 }} />
+                <PolarGrid stroke="rgba(142,151,165,0.38)" />
+                <PolarAngleAxis dataKey="model" tick={{ fill: "#4f5f73", fontSize: 11 }} />
                 <Radar
                   name="Score"
                   dataKey="score"
-                  stroke="#38bdf8"
-                  fill="#7c3aed"
-                  fillOpacity={0.5}
+                  stroke="#f08fb0"
+                  fill="#f4a7c1"
+                  fillOpacity={0.42}
                   strokeWidth={2}
                 />
                 <Tooltip />
@@ -210,13 +376,33 @@ export default function Dashboard() {
       <section className="dashboard-grid bottom-grid">
         <article className="info-panel glass-card">
           <div className="system-copy">
-            <h3>System Information</h3>
-            <p>ML Ensemble: Classical AI stack</p>
-            <p>Selected Features: NF, P30, T2, phi</p>
-            <p>Last Training: May 21, 2025 08:30 PM</p>
-            <p>Version: v2.4.1</p>
+            <h3 className="panel-title panel-title-info">
+              <span className="title-icon">i</span>
+              <span>System Information</span>
+            </h3>
+            <div className="system-rows">
+              <p className="system-row">
+                <span>ML Ensemble</span>
+                <strong>Classical ML Ensemble</strong>
+              </p>
+              <p className="system-row">
+                <span>Selected Features</span>
+                <strong>NF, P30, T2, phi</strong>
+              </p>
+              <p className="system-row">
+                <span>Last Training</span>
+                <strong>May 21, 2025 08:30 PM</strong>
+              </p>
+              <p className="system-row">
+                <span>Version</span>
+                <strong>v2.4.1</strong>
+              </p>
+            </div>
           </div>
-          <div className="engine-art" />
+          <div
+            className={`engine-art${systemImageUrl ? " has-image" : ""}`}
+            style={{ "--system-info-image": systemImageUrl ? `url('${systemImageUrl}')` : "none" }}
+          />
         </article>
 
         <article className="feature-panel glass-card">
@@ -224,23 +410,31 @@ export default function Dashboard() {
           <div style={{ width: "100%", height: 210 }}>
             <ResponsiveContainer>
               <BarChart data={featureImportance} layout="vertical" margin={{ top: 6, right: 14, left: 8, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
-                <XAxis type="number" tick={{ fill: "#cfe0ff", fontSize: 11 }} domain={[0, 0.32]} />
-                <YAxis type="category" dataKey="feature" tick={{ fill: "#cfe0ff", fontSize: 11 }} width={48} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.35)" />
+                  <XAxis type="number" tick={{ fill: "#5a687b", fontSize: 11 }} domain={[0, 0.32]} />
+                  <YAxis type="category" dataKey="feature" tick={{ fill: "#5a687b", fontSize: 11 }} width={48} />
                 <Tooltip />
-                <Bar dataKey="value" fill="#3b82f6" radius={[6, 6, 6, 6]} />
+                  <Bar dataKey="value" fill="#54b89a" radius={[6, 6, 6, 6]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </article>
 
         <article className="quick-panel glass-card">
-          <h3>Quick Actions</h3>
+          <h3 className="panel-title panel-title-warn">
+            <span className="title-icon">⚡</span>
+            <span>Quick Actions</span>
+          </h3>
           <div className="quick-grid">
             {quickActions.map((action) => (
               <button key={action.title} type="button" className="quick-btn">
-                <strong>{action.title}</strong>
-                <span>{action.desc}</span>
+                <span className="quick-icon" aria-hidden="true">
+                  <DashboardIcon name={action.icon} />
+                </span>
+                <span className="quick-copy">
+                  <strong>{action.title}</strong>
+                  <span>{action.desc}</span>
+                </span>
               </button>
             ))}
           </div>
