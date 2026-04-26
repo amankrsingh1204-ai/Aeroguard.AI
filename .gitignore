@@ -37,6 +37,24 @@ coverage.xml
 *.log
 logs/
 
+# Generated local API smoke-test artifacts
+predict_out.txt
+explain_out.txt
+payload*.json
+*_out.txt
+*_mapped.json
+
+# Root-specific generated artifacts
+/predict_out.txt
+/explain_out.txt
+/payload.json
+/payload_mapped.json
+/payload*.json
+
+# Allow curated checked-in examples
+!aeroguard-ai/examples/
+!aeroguard-ai/examples/**/*.json
+
 # Local databases / runtime files
 *.db
 *.sqlite
